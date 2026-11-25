@@ -1,0 +1,25 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: aggregation-service
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/cinema_analytics}
+    username: ${POSTGRES_USER:cinema}
+    password: ${POSTGRES_PASSWORD:cinema_password}
+
+clickhouse:
+  url: ${CLICKHOUSE_URL:jdbc:clickhouse://localhost:8123/cinema?compress=0}
+  user: ${CLICKHOUSE_USER:default}
+  password: ${CLICKHOUSE_PASSWORD:}
+
+s3:
+  endpoint: ${S3_ENDPOINT:http://localhost:9002}
+  region: ${S3_REGION:us-east-1}
+  access-key: ${S3_ACCESS_KEY:minioadmin}
+  secret-key: ${S3_SECRET_KEY:minioadmin}
+  bucket: ${S3_BUCKET:movie-analytics}
+
+aggregation:
+  cron: ${AGGREGATION_CRON:0 */5 * * * *}

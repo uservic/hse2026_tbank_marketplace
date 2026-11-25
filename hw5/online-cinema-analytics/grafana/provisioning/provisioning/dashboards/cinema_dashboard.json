@@ -1,0 +1,114 @@
+{
+  "title": "Online Cinema Analytics",
+  "uid": "online-cinema-main",
+  "timezone": "utc",
+  "refresh": "10s",
+  "time": { "from": "now-10d", "to": "now" },
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Retention Cohort Heatmap (D0 - D7, %)",
+      "type": "table",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 9 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-ds" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "align": "center",
+            "cellOptions": { "type": "color-background", "mode": "gradient" }
+          },
+          "color": { "mode": "continuous-GrYlRd" }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "cohort_date" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "auto" } },
+              { "id": "unit", "value": "string" }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "cohort_size" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "auto" } },
+              { "id": "unit", "value": "short" },
+              { "id": "decimals", "value": 0 }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "rawSql": "WITH cohorts AS (SELECT user_id, first_date FROM cinema.user_first_activity FINAL WHERE first_date >= today() - 14), cohort_sizes AS (SELECT first_date, countDistinct(user_id) AS total_users FROM cohorts GROUP BY first_date) SELECT toString(c.first_date) AS cohort_date, any(cs.total_users) AS cohort_size, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 0) * 100.0 / any(cs.total_users), 1) AS D0, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 1) * 100.0 / any(cs.total_users), 1) AS D1, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 2) * 100.0 / any(cs.total_users), 1) AS D2, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 3) * 100.0 / any(cs.total_users), 1) AS D3, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 4) * 100.0 / any(cs.total_users), 1) AS D4, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 5) * 100.0 / any(cs.total_users), 1) AS D5, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 6) * 100.0 / any(cs.total_users), 1) AS D6, round(countDistinctIf(a.user_id, dateDiff('day', c.first_date, a.active_date) = 7) * 100.0 / any(cs.total_users), 1) AS D7 FROM cohorts AS c INNER JOIN (SELECT user_id, active_date FROM cinema.user_daily_activity FINAL) AS a ON c.user_id = a.user_id INNER JOIN cohort_sizes AS cs ON c.first_date = cs.first_date GROUP BY c.first_date ORDER BY c.first_date ASC"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "DAU (Daily Active Users)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 9, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-ds" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "rawSql": "SELECT toStartOfDay(toDateTime(event_date)) AS time, uniqMerge(unique_users) AS DAU FROM cinema.daily_event_aggregates GROUP BY time ORDER BY time"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Top Movies by Views (VIEW_STARTED)",
+      "type": "barchart",
+      "gridPos": { "x": 12, "y": 9, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-ds" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "rawSql": "SELECT movie_id, sum(started_count) AS views FROM cinema.daily_event_aggregates GROUP BY movie_id ORDER BY views DESC LIMIT 10"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Completion Conversion (VIEW_FINISHED / VIEW_STARTED, %)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 17, "w": 12, "h": 6 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-ds" },
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1 } },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "rawSql": "SELECT round(sum(finished_count) * 100.0 / nullIf(sum(started_count), 0), 1) AS conversion FROM cinema.daily_event_aggregates"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Events by Device Type",
+      "type": "piechart",
+      "gridPos": { "x": 12, "y": 17, "w": 12, "h": 6 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse-ds" },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "values": ["value", "percent"] }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": 1,
+          "rawSql": "SELECT toString(device_type) AS device, sum(started_count) AS views FROM cinema.daily_event_aggregates GROUP BY device ORDER BY views DESC"
+        }
+      ]
+    }
+  ]
+}

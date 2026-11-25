@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package com.cinema.events;
+
+option java_package = "com.cinema.events.proto";
+option java_outer_classname = "MovieEventProto";
+option java_multiple_files = true;
+
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  VIEW_STARTED = 1;
+  VIEW_FINISHED = 2;
+  VIEW_PAUSED = 3;
+  VIEW_RESUMED = 4;
+  LIKED = 5;
+  SEARCHED = 6;
+}
+
+enum DeviceType {
+  DEVICE_TYPE_UNSPECIFIED = 0;
+  MOBILE = 1;
+  DESKTOP = 2;
+  TV = 3;
+  TABLET = 4;
+}
+
+message MovieEvent {
+  string event_id = 1;         // UUID
+  string user_id = 2;          // Идентификатор пользователя (ключ партиционирования)
+  string movie_id = 3;         // Идентификатор фильма
+  EventType event_type = 4;    // Тип события
+  int64 timestamp = 5;         // Время события (UTC epoch millis)
+  DeviceType device_type = 6;  // Тип устройства
+  string session_id = 7;       // Идентификатор сессии
+  int32 progress_seconds = 8;  // Прогресс просмотра в секундах
+}
