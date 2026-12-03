@@ -1,0 +1,94 @@
+{
+  "title": "Smart Warehouse - Kafka & Cassandra Metrics",
+  "uid": "smart-warehouse-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Events Count by Type & Status",
+      "type": "barchart",
+      "datasource": { "type": "prometheus" },
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 0 },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "expr": "warehouse_events_processed_total",
+          "legendFormat": "{{event_type}} ({{status}})",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Total Processed (Success)",
+      "type": "stat",
+      "datasource": { "type": "prometheus" },
+      "gridPos": { "h": 9, "w": 5, "x": 14, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(warehouse_events_processed_total{status=\"success\"})",
+          "legendFormat": "Success Total"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Total DLQ Events (Errors)",
+      "type": "stat",
+      "datasource": { "type": "prometheus" },
+      "gridPos": { "h": 9, "w": 5, "x": 19, "y": 0 },
+      "targets": [
+        {
+          "expr": "warehouse_dlq_events_total",
+          "legendFormat": "DLQ Count"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Total Throughput (events/sec)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 9 },
+      "targets": [
+        {
+          "expr": "sum(rate(warehouse_events_processed_total[1m]))",
+          "legendFormat": "Events / sec"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Average Event Processing Time (ms)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 9 },
+      "targets": [
+        {
+          "expr": "(rate(warehouse_event_processing_seconds_sum[1m]) / rate(warehouse_event_processing_seconds_count[1m])) * 1000",
+          "legendFormat": "Avg Latency (ms)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Kafka Consumer Lag (messages)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 9 },
+      "targets": [
+        {
+          "expr": "sum(kafka_consumer_fetch_manager_records_lag)",
+          "legendFormat": "Consumer Lag"
+        }
+      ]
+    }
+  ]
+}

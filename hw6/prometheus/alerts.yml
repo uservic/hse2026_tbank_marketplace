@@ -1,0 +1,11 @@
+groups:
+  - name: warehouse_alerts
+    rules:
+      - alert: HighKafkaConsumerLag
+        expr: sum(kafka_consumer_fetch_manager_records_lag) > 5
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Kafka consumer lag detected"
+          description: "Consumer lag is above 5 messages"
